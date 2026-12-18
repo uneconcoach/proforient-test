@@ -6,7 +6,7 @@
     <title>Профориентационный тест | УМЦ РК СПбГЭУ</title>
     <style>
         @import url('https://fonts.cdnfonts.com/css/century-gothic');
-        
+
         :root {
             --spbgeu-turquoise: #00A3A1;
             --spbgeu-lime: #A2CD3A;
@@ -90,7 +90,7 @@
         .btn-next:disabled { background: #A0D8D7; cursor: not-allowed; }
 
         .result-screen { display: none; }
-        .result-screen h2 { font-size: 28px; margin-bottom: 16px; color: var(--spbgeu-turquoise); line-height: 1.3; }
+        .result-screen h2 { font-size: 26px; margin-bottom: 16px; color: var(--spbgeu-turquoise); line-height: 1.3; }
         .result-screen p { font-size: 16px; line-height: 1.7; margin-bottom: 24px; color: #2D3748; }
         .result-list { background: #F7FAFC; padding: 24px; border-radius: 16px; margin-bottom: 32px; border-left: 5px solid var(--spbgeu-lime); }
         .result-list p { margin-top: 0; margin-bottom: 16px; font-weight: 700; color: var(--spbgeu-turquoise); font-size: 16px; }
@@ -137,11 +137,11 @@
             <div class="situation-label" id="question-label">СИТУАЦИЯ 1</div>
             <h1 id="question-title"></h1>
             <div class="description" id="question-desc"></div>
-            
+
             <div class="options" id="options-container"></div>
 
             <div id="textarea-container" style="display: none;">
-                <textarea id="text-answer" placeholder="Введите ваш ответ..."></textarea>
+                <textarea id="text-answer" placeholder="Введите ваш ответ..." maxlength="500"></textarea>
                 <div class="char-counter"><span id="char-count">0</span> / 500 (минимум 3)</div>
             </div>
         </div>
@@ -160,9 +160,9 @@
 
     <div id="result-screen" class="result-screen">
         <div class="situation-label">РЕЗУЛЬТАТ ТЕСТА</div>
-        <h2>Ваш профиль: «Потенциальный психолог с высокой эмпатией»</h2>
-        <p>Вы обладаете природной чуткостью и искренним интересом к внутреннему миру людей. Однако, как показывают ваши ответы, вам не хватает <strong>системных знаний, профессиональных инструментов и правового статуса</strong>, чтобы помогать безопасно (без выгорания) и получать за это достойное вознаграждение.</p>
-        
+        <h2 id="result-title"></h2>
+        <p id="result-text"></p>
+
         <div class="result-list">
             <p>Почему вам стоит пройти программу «Психологическое консультирование» в СПбГЭУ:</p>
             <ul>
@@ -188,21 +188,94 @@
 </div>
 
 <script>
+    // ===== Профили результатов =====
+    const PROFILES = {
+        emp: {
+            title: 'Ваш профиль: «Высокий уровень эмпатии»',
+            text: 'Вы тонко чувствуете состояние других людей, и им искренне доверяются. Но чуткость без профессиональных инструментов быстро превращается в выгорание: вы берете чужие эмоции на себя, не имея опоры. Программа «Психологическое консультирование» даст вам методики и супервизию, чтобы ваша эмпатия стала профессией, а не ношей.'
+        },
+        self: {
+            title: 'Ваш профиль: «Высокий интерес к познанию себя»',
+            text: 'Ваш путь начинается с себя: вы хотите разобраться в собственных чувствах и отношениях. Это сильная стартовая точка — именно так и приходят в профессию. Обучение даст вам язык и инструменты для реализации этого процесса, а заодно и возможность потом помогать другим.'
+        },
+        sys: {
+            title: 'Ваш профиль: «Тяга к системе и профессиональным инструментам»',
+            text: 'Вы мыслите структурно: советы, правила, методики. Это то, из чего складывается практика консультанта — но эти инструменты нужно освоить правильно, чтобы не навредить человеку. Программа даст вам проверенные техники (КПТ, гештальт и др.) и правовые рамки работы.'
+        },
+        car: {
+            title: 'Ваш профиль: «Практичная мотивация: карьера и статус»',
+            text: 'Вы смотрите на психологию как на профессию: диплом, право практиковать, доход. Это честная и рабочая мотивация — но за ней стоит необходимость реальной квалификации, иначе практика не удержится. Официальная программа с практикой и супервизией — именно то, что превращает амбицию в профессию.'
+        },
+        start: {
+            title: 'Ваш профиль: «Осознанный старт»',
+            text: 'Ваши ответы показывают интерес к психологии без явного уклона в одну сторону. Это нормально — вы на пороге выбора, и программа «Психологическое консультирование» даст вам и инструменты, и понимание, где именно вы хотите применить их.'
+        }
+    };
+
+    // ===== Вопросы: w — профиль, которому начисляется балл (null — нейтральный вариант) =====
     const questions = [
-        { type: 'radio', title: 'Как вы чаще всего реагируете, когда близкий человек делится тяжелыми переживаниями?', options: ['Я стараюсь дать конкретный совет, как решить проблему','Я просто слушаю и сопереживаю, даже если не знаю, что сказать','Мне становится некомфортно, я теряюсь и не знаю, как реагировать','Я быстро устаю от чужих эмоций и мне нужно время, чтобы восстановиться'] },
-        { type: 'radio', title: 'Представьте диалог. Собеседник улыбается, но при этом сильно сжимает кулаки и отводит взгляд. Что вы замечаете в первую очередь?', options: ['Я верю словам, человек же улыбается','Я замечаю невербальные сигналы (позу, жесты, микромимику)','Я чувствую, что внутри него есть напряжение, но не понимаю, откуда оно','Мне становится тревожно от этого противоречия'] },
-        { type: 'radio', title: 'Клиент (или друг) спрашивает: «Скажи честно, мне уходить от партнера или пытаться сохранить отношения?». Ваши действия?', options: ['Скажу, как я вижу ситуацию — я же хочу помочь','Откажусь отвечать, ведь я не имею права давать советы без образования','Спрошу: «А что изменится для вас, если вы уйдете? А если останетесь?»','Предложу вместе составить список плюсов и минусов'] },
-        { type: 'radio', title: 'После сессии (или разговора) человек пишет вам ночью: «Мне очень плохо, только вы меня понимаете, можно я буду писать вам в любое время?». Как поступить?', options: ['Разрешу, ведь человеку сейчас нужна поддержка','Напомню о личных границах и предложу обратиться к специалисту','Сначала обсудим, что значит «только вы меня понимаете», а потом определим правила общения','Буду игнорировать сообщение'] },
-        { type: 'radio', title: 'Какая метафора точнее описывает ваше текущее состояние в понимании людей?', options: ['Человек собирает сложный пазл (Хочу систему и структуру)','Человек интуитивно идет по лабиринту (Полагаюсь на чувства)','Человек смотрит в зеркало (Самопознание)','Человек стоит на перепутье с картой (Нужен проводник/наставник)'] },
-        { type: 'radio', title: 'Вам нужно быстро дать обратную связь человеку в состоянии острого стресса. Что вы сделаете?', options: ['Скажу: «Всё будет хорошо, не переживай»','Скажу: «Успокойся и подумай логически»','Скажу: «Я рядом. Давайте вместе разберемся, что происходит»','Промолчу, чтобы не навредить'] },
-        { type: 'radio', title: 'Какую главную цель вы преследуете, задумываясь о психологии?', options: ['Хочу разобраться в себе и своих отношениях','Хочу помогать людям, но боюсь, что не справлюсь','Хочу получить официальный диплом и право практиковать','Хочу сменить сферу и получать стабильный доход'] },
-        { type: 'radio', title: 'Если говорить о финансах, какая цель для вас наиболее важна в профессии психолога?', options: ['Стабильный дополнительный доход','Основной доход от 100 000 руб.','Высокий доход от 250 000+ руб. как эксперта','Деньги не главное, важнее помощь людям и самореализация'] },
-        { type: 'radio', title: 'У вас уже есть какой-то опыт в психологии?', options: ['Нет, вообще не интересовался(-ась)','Читал(-а) книги или смотрел(-а) видео','Ходил(-а) на терапию как клиент','Учусь или учился(-ась) на психолога (или смежной специальности)'] },
+        { type: 'radio', title: 'Как вы чаще всего реагируете, когда близкий человек делится тяжелыми переживаниями?', options: [
+            { t: 'Дам конкретный совет, как решить проблему', w: 'sys' },
+            { t: 'Просто слушаю и сопереживаю, даже если не знаю, что сказать', w: 'emp' },
+            { t: 'Мне становится некомфортно, я теряюсь и не знаю, как реагировать', w: 'self' },
+            { t: 'Я быстро устаю от чужих эмоций и мне нужно время, чтобы восстановиться', w: 'self' }
+        ]},
+        { type: 'radio', title: 'Собеседник улыбается, но при этом сильно сжимает кулаки и отводит взгляд. Что вы замечаете в первую очередь?', options: [
+            { t: 'Я верю словам, человек же улыбается', w: null },
+            { t: 'Я замечаю невербальные сигналы (позу, жесты, микромимику)', w: 'emp' },
+            { t: 'Я чувствую, что внутри него есть напряжение, но не понимаю, откуда оно', w: 'self' },
+            { t: 'Мне становится тревожно от этого противоречия', w: 'emp' }
+        ]},
+        { type: 'radio', title: 'Клиент (или друг) спрашивает: «Скажи честно, мне уходить от партнера или пытаться сохранить отношения?». Ваши действия?', options: [
+            { t: 'Скажу, как я вижу ситуацию — я же хочу помочь', w: 'sys' },
+            { t: 'Откажусь отвечать, ведь я не имею права давать советы без образования', w: 'car' },
+            { t: 'Спрошу: «А что изменится для вас, если вы уйдете? А если останетесь?»', w: 'emp' },
+            { t: 'Предложу вместе составить список плюсов и минусов', w: 'sys' }
+        ]},
+        { type: 'radio', title: 'После сессии (или разговора) человек пишет вам ночью: «Мне очень плохо, только вы меня понимаете, можно я буду писать вам в любое время?». Как поступить?', options: [
+            { t: 'Разрешу, ведь человеку сейчас нужна поддержка', w: 'emp' },
+            { t: 'Напомню о личных границах и предложу обратиться к специалисту', w: 'sys' },
+            { t: 'Сначала обсудим, что значит «только вы меня понимаете», а потом определим правила общения', w: 'emp' },
+            { t: 'Буду игнорировать сообщение', w: null }
+        ]},
+        { type: 'radio', title: 'Какая метафора точнее описывает ваше текущее состояние в понимании людей?', options: [
+            { t: 'Человек собирает сложный пазл (хочу систему и структуру)', w: 'sys' },
+            { t: 'Человек интуитивно идет по лабиринту (полагаюсь на чувства)', w: 'emp' },
+            { t: 'Человек смотрит в зеркало (самопознание)', w: 'self' },
+            { t: 'Человек стоит на перепутье с картой (нужен проводник/наставник)', w: null }
+        ]},
+        { type: 'radio', title: 'Вам нужно быстро дать обратную связь человеку в состоянии острого стресса. Что вы сделаете?', options: [
+            { t: 'Скажу: «Всё будет хорошо, не переживай»', w: null },
+            { t: 'Скажу: «Успокойся и подумай логически»', w: 'sys' },
+            { t: 'Скажу: «Я рядом. Давайте вместе разберемся, что происходит»', w: 'emp' },
+            { t: 'Промолчу, чтобы не навредить', w: null }
+        ]},
+        { type: 'radio', title: 'Какую главную цель вы преследуете, задумываясь о психологии?', options: [
+            { t: 'Хочу разобраться в себе и своих отношениях', w: 'self' },
+            { t: 'Хочу помогать людям, но боюсь, что не справлюсь', w: 'emp' },
+            { t: 'Хочу получить официальный диплом и право практиковать', w: 'car' },
+            { t: 'Хочу сменить сферу и получать стабильный доход', w: 'car' }
+        ]},
+        { type: 'radio', title: 'Если говорить о финансах, какая цель для вас наиболее важна в профессии психолога?', options: [
+            { t: 'Стабильный дополнительный доход', w: 'car' },
+            { t: 'Основной доход от 100 000 руб.', w: 'car' },
+            { t: 'Высокий доход от 250 000+ руб. как эксперта', w: 'car' },
+            { t: 'Деньги не главное, важнее помощь людям и самореализация', w: 'emp' }
+        ]},
+        { type: 'radio', title: 'У вас уже есть какой-то опыт в психологии?', options: [
+            { t: 'Нет, вообще не интересовался(-ась)', w: null },
+            { t: 'Читал(-а) книги или смотрел(-а) видео', w: 'sys' },
+            { t: 'Ходил(-а) на терапию как клиент', w: 'self' },
+            { t: 'Учусь или учился(-ась) на психолога (или смежной специальности)', w: 'sys' }
+        ]},
         { type: 'text', title: 'Закончите фразу первым, что придет в голову: «Когда я думаю о том, чтобы стать психологом, я чувствую...»', description: 'Напишите свой ответ (минимум 3 символа)', options: [] }
     ];
 
+    const SCALE_NAMES = { emp: 'Эмпатия', self: 'Познание себя', sys: 'Система', car: 'Карьера' };
+
     let currentQuestionIndex = 0;
     let answers = new Array(questions.length).fill(null);
+    let sent = false;
 
     const quizScreen = document.getElementById('quiz-screen');
     const resultScreen = document.getElementById('result-screen');
@@ -218,36 +291,44 @@
     const progressFill = document.getElementById('progress-fill');
     const progressText = document.getElementById('progress-text');
     const progressPercent = document.getElementById('progress-percent');
+    const resultTitle = document.getElementById('result-title');
+    const resultText = document.getElementById('result-text');
 
-    // ===== ВАШ URL ИЗ APPS SCRIPT =====
+    // ===== URL ИЗ APPS SCRIPT =====
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyFNUqSmKIs0lKfLfzt-OswjAimOdjr0Jb3dxRs0_GERGT-GslCf2DlCM7L6DFg6xpeag/exec";
 
     function updateProgress() {
         const total = questions.length;
         const current = currentQuestionIndex + 1;
         const percent = Math.round((currentQuestionIndex / total) * 100);
-        progressText.textContent = `${current} / ${total}`;
-        progressPercent.textContent = `${percent}%`;
-        progressFill.style.width = `${percent}%`;
+        progressText.textContent = current + ' / ' + total;
+        progressPercent.textContent = percent + '%';
+        progressFill.style.width = percent + '%';
     }
 
     function renderQuestion() {
         const q = questions[currentQuestionIndex];
-        questionLabel.textContent = `СИТУАЦИЯ ${currentQuestionIndex + 1}`;
+        questionLabel.textContent = 'СИТУАЦИЯ ' + (currentQuestionIndex + 1);
         questionTitle.textContent = q.title;
         questionDesc.textContent = q.description || '';
         optionsContainer.innerHTML = '';
         textareaContainer.style.display = 'none';
         optionsContainer.style.display = 'flex';
-        
+
         if (currentQuestionIndex === 0) { btnBack.style.visibility = 'hidden'; } else { btnBack.style.visibility = 'visible'; }
         btnNext.disabled = !answers[currentQuestionIndex];
 
         if (q.type === 'radio') {
             q.options.forEach((opt, index) => {
                 const div = document.createElement('div');
-                div.className = `option ${answers[currentQuestionIndex] === index ? 'selected' : ''}`;
-                div.innerHTML = `<span class="option-text">${opt}</span><div class="radio-circle"></div>`;
+                div.className = 'option' + (answers[currentQuestionIndex] === index ? ' selected' : '');
+                const span = document.createElement('span');
+                span.className = 'option-text';
+                span.textContent = opt.t;
+                const circle = document.createElement('div');
+                circle.className = 'radio-circle';
+                div.appendChild(span);
+                div.appendChild(circle);
                 div.onclick = () => {
                     answers[currentQuestionIndex] = index;
                     document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
@@ -273,20 +354,42 @@
         btnNext.disabled = val.trim().length < 3;
     });
 
+    // ===== Подсчёт профиля =====
+    function calculateProfile() {
+        const scores = { emp: 0, self: 0, sys: 0, car: 0 };
+        answers.forEach((a, i) => {
+            const q = questions[i];
+            if (q.type === 'radio' && typeof a === 'number' && q.options[a] && q.options[a].w) {
+                scores[q.options[a].w]++;
+            }
+        });
+        const sorted = Object.entries(scores).sort((x, y) => y[1] - x[1]);
+        const top = sorted[0], second = sorted[1];
+        if (top[1] === 0 || top[1] === second[1]) return { key: 'start', scores: scores };
+        return { key: top[0], scores: scores };
+    }
+
     // ===== ОТПРАВКА В GOOGLE-ТАБЛИЦУ =====
-    async function sendAnalytics() {
+    async function sendAnalytics(profileKey, scores) {
         const payload = {
+            date: new Date().toLocaleString('ru-RU'),
+            profile: PROFILES[profileKey].title,
+            scores: Object.entries(scores).map(([k, v]) => SCALE_NAMES[k] + ': ' + v).join('; '),
             answers: answers.map((a, i) => {
-                if (typeof a === "number" && questions[i].options && questions[i].options[a]) {
-                    return questions[i].options[a];
+                const q = questions[i];
+                if (q.type === 'radio' && typeof a === 'number' && q.options[a]) {
+                    return (i + 1) + '. ' + q.options[a].t;
                 }
-                return a || "";
-            })
+                return (i + 1) + '. ' + (a || '');
+            }),
+            userAgent: navigator.userAgent
         };
         try {
+            // no-cors и text/plain обязательны: иначе браузер блокирует запрос к Apps Script
             await fetch(GOOGLE_SCRIPT_URL, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
                 body: JSON.stringify(payload)
             });
         } catch (e) {
@@ -299,9 +402,12 @@
             currentQuestionIndex++;
             renderQuestion();
         } else {
+            const { key, scores } = calculateProfile();
+            resultTitle.textContent = PROFILES[key].title;
+            resultText.textContent = PROFILES[key].text;
             quizScreen.style.display = 'none';
             resultScreen.style.display = 'block';
-            sendAnalytics();
+            if (!sent) { sent = true; sendAnalytics(key, scores); }
         }
     });
 
